@@ -1,34 +1,124 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr">
+<!doctype html>
+<html lang="en">
   <head>
-    <meta charset="utf-8">
-    <title>Alarm Clock in JavaScript | CodingNepal</title>
-    <link rel="stylesheet" href="style.css">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080c18" />
+    <meta name="description" content="Alarm Studio — Modern multi-alarm clock with Web Audio synthesized ringtones, snooze, labels, 12h/24h toggle, countdown to next alarm, and theme switcher." />
+    <title>Alarm Studio — Smart Alarm Clock</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css?v=2" />
   </head>
-  <body>
-    <div class="wrapper">
-      <img src="./files/clock.svg" alt="clock">
-      <h1>00:00:00 PM</h1>
-      <div class="content">
-        <div class="column">
-          <select>
-            <option value="Hour" selected disabled hidden>Hour</option>
-          </select>
+  <body data-theme="midnight">
+    <div class="ambient" aria-hidden="true">
+      <span class="orb orb--1"></span>
+      <span class="orb orb--2"></span>
+    </div>
+
+    <div class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand__mark" id="clock-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path d="M10 14 L15 8 M38 14 L33 8" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" />
+              <circle cx="24" cy="26" r="15" stroke="currentColor" stroke-width="3" />
+              <path d="M24 17 V26 L30 30" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div>
+            <span class="kicker">SMART WEB ALARM</span>
+            <h1>Alarm Studio</h1>
+          </div>
         </div>
-        <div class="column">
-          <select>
-            <option value="Minute" selected disabled hidden>Minute</option>
-          </select>
+
+        <div class="topbar__actions">
+          <button id="format-btn" type="button" class="chip-btn" title="Switch 12h / 24h format">12H</button>
+          <button id="theme-btn" type="button" class="chip-btn" title="Change theme">🎨 Theme: <span id="theme-name">Midnight</span></button>
         </div>
-        <div class="column">
-          <select>
-            <option value="AM/PM" selected disabled hidden>AM/PM</option>
-          </select>
+      </header>
+
+      <main class="layout">
+        <section class="clock-card">
+          <p id="date-display" class="date-display">Sunday, 27 December 2026</p>
+          <div id="clock-display" class="clock-display" aria-live="off">00:00:00</div>
+          <p id="next-alarm-display" class="next-alarm">No active alarm set</p>
+
+          <form id="alarm-form" class="alarm-form">
+            <div class="form-row">
+              <label class="field">
+                Time
+                <input id="alarm-time" type="time" required />
+              </label>
+              <label class="field">
+                Label
+                <input id="alarm-label" type="text" maxlength="36" placeholder="Wake up, Gym, Study…" />
+              </label>
+              <label class="field">
+                Ringtone
+                <select id="alarm-tone">
+                  <option value="chime">Morning Chime</option>
+                  <option value="beep">Classic Beep</option>
+                  <option value="pulse">Digital Pulse</option>
+                  <option value="bell">Gentle Bell</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button id="preview-btn" type="button" class="btn btn--ghost">♪ Preview Tone</button>
+              <button type="submit" class="btn btn--primary">+ Set Alarm</button>
+            </div>
+          </form>
+
+          <div class="quick-presets" aria-label="Quick alarm presets">
+            <span>Quick set:</span>
+            <button type="button" class="preset-chip" data-add-mins="1">+1 min test</button>
+            <button type="button" class="preset-chip" data-add-mins="5">+5 min</button>
+            <button type="button" class="preset-chip" data-add-mins="15">+15 min</button>
+            <button type="button" class="preset-chip" data-fixed="06:00">06:00 AM</button>
+            <button type="button" class="preset-chip" data-fixed="07:30">07:30 AM</button>
+          </div>
+        </section>
+
+        <section class="alarms-panel" aria-label="Saved alarms">
+          <div class="panel-head">
+            <h2>Your Alarms <span id="alarm-count" class="count-badge">0</span></h2>
+            <button id="clear-all-btn" type="button" class="text-btn" hidden>Clear all</button>
+          </div>
+          <ul id="alarms-list" class="alarms-list"></ul>
+          <p id="empty-alarms" class="empty-msg">No alarms yet. Pick a time above or tap <strong>+1 min test</strong> to try the ringtone.</p>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p>Keep this tab open so alarms can ring with Web Audio API.</p>
+        <p>
+          Built by <a href="https://professional-portfolio-one-mauve.vercel.app" target="_blank" rel="noreferrer">Rohit Kumar</a>
+          · <a href="https://github.com/rht-kr/alarm_project" target="_blank" rel="noreferrer">Source on GitHub</a>
+        </p>
+      </footer>
+    </div>
+
+    <div id="ring-modal" class="ring-backdrop" role="dialog" aria-modal="true" aria-labelledby="ring-title" hidden>
+      <div class="ring-card">
+        <div class="ring-bell" aria-hidden="true">⏰</div>
+        <span class="kicker">ALARM RINGING</span>
+        <h2 id="ring-title">07:30 AM</h2>
+        <p id="ring-label" class="ring-label">Wake up</p>
+        <div class="ring-actions">
+          <button id="snooze-btn" type="button" class="btn btn--ghost">Snooze 5 min</button>
+          <button id="dismiss-btn" type="button" class="btn btn--danger">Stop Alarm</button>
         </div>
       </div>
-      <button>Set Alarm</button>
     </div>
-    <script src="script.js"></script>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="./script.js?v=2"></script>
   </body>
 </html>
