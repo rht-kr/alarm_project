@@ -12,7 +12,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./style.css?v=2" />
+    <link rel="stylesheet" href="./style.css?v=3" />
   </head>
   <body data-theme="midnight">
     <div class="ambient" aria-hidden="true">
@@ -38,9 +38,22 @@
 
         <div class="topbar__actions">
           <button id="format-btn" type="button" class="chip-btn" title="Switch 12h / 24h format">12H</button>
-          <button id="theme-btn" type="button" class="chip-btn" title="Change theme">🎨 Theme: <span id="theme-name">Midnight</span></button>
+          <button id="theme-btn" type="button" class="chip-btn" title="Cycle theme">🎨 Theme: <span id="theme-name">Midnight</span></button>
         </div>
       </header>
+
+      <div class="theme-bar" role="group" aria-label="Choose theme">
+        <button type="button" class="theme-pill is-active" data-theme="midnight">Midnight</button>
+        <button type="button" class="theme-pill" data-theme="ocean">Ocean</button>
+        <button type="button" class="theme-pill" data-theme="amber">Amber</button>
+        <button type="button" class="theme-pill" data-theme="aurora">Aurora</button>
+        <button type="button" class="theme-pill" data-theme="sunset">Sunset</button>
+        <button type="button" class="theme-pill" data-theme="forest">Forest</button>
+        <button type="button" class="theme-pill" data-theme="crimson">Crimson</button>
+        <button type="button" class="theme-pill" data-theme="cyberpunk">Cyberpunk</button>
+        <button type="button" class="theme-pill" data-theme="light">Light</button>
+        <button type="button" class="theme-pill" data-theme="lavender">Lavender</button>
+      </div>
 
       <main class="layout">
         <section class="clock-card">
@@ -62,10 +75,29 @@
                 Ringtone
                 <select id="alarm-tone">
                   <option value="chime">Morning Chime</option>
+                  <option value="radar">Radar Ping</option>
                   <option value="beep">Classic Beep</option>
+                  <option value="siren">Loud Wake-Up Siren</option>
                   <option value="pulse">Digital Pulse</option>
                   <option value="bell">Gentle Bell</option>
+                  <option value="marimba">Tropical Marimba</option>
+                  <option value="lofi">Cozy Lo-Fi Chord</option>
+                  <option value="retro">8-Bit Arcade</option>
+                  <option value="temple">Temple Gong</option>
+                  <option value="custom" id="custom-tone-option" hidden>Custom Audio</option>
                 </select>
+              </label>
+            </div>
+
+            <div class="tone-extras">
+              <label class="volume-wrap">
+                <span>Volume</span>
+                <input id="volume-slider" type="range" min="15" max="100" value="80" />
+                <strong id="volume-value">80%</strong>
+              </label>
+              <label class="upload-btn">
+                🎵 Upload MP3
+                <input id="custom-audio-input" type="file" accept="audio/*" hidden />
               </label>
             </div>
 
@@ -119,6 +151,6 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-    <script src="./script.js?v=2"></script>
+    <script src="./script.js?v=3"></script>
   </body>
 </html>

@@ -5,13 +5,26 @@
     { id: "midnight", label: "Midnight" },
     { id: "ocean", label: "Ocean" },
     { id: "amber", label: "Amber" },
+    { id: "aurora", label: "Aurora" },
+    { id: "sunset", label: "Sunset" },
+    { id: "forest", label: "Forest" },
+    { id: "crimson", label: "Crimson" },
+    { id: "cyberpunk", label: "Cyberpunk" },
     { id: "light", label: "Light" },
+    { id: "lavender", label: "Lavender" },
   ];
   const TONE_LABELS = {
     chime: "Morning Chime",
+    radar: "Radar Ping",
     beep: "Classic Beep",
+    siren: "Loud Wake-Up Siren",
     pulse: "Digital Pulse",
     bell: "Gentle Bell",
+    marimba: "Tropical Marimba",
+    lofi: "Cozy Lo-Fi Chord",
+    retro: "8-Bit Arcade",
+    temple: "Temple Gong",
+    custom: "Custom Audio",
   };
 
   const clockEl = document.getElementById("clock-display");
@@ -25,6 +38,11 @@
   const timeInput = document.getElementById("alarm-time");
   const labelInput = document.getElementById("alarm-label");
   const toneSelect = document.getElementById("alarm-tone");
+  const customToneOption = document.getElementById("custom-tone-option");
+  const customAudioInput = document.getElementById("custom-audio-input");
+  const volumeSlider = document.getElementById("volume-slider");
+  const volumeValueEl = document.getElementById("volume-value");
+  const themePills = Array.from(document.querySelectorAll(".theme-pill"));
   const previewBtn = document.getElementById("preview-btn");
   const alarmsListEl = document.getElementById("alarms-list");
   const alarmCountEl = document.getElementById("alarm-count");
@@ -38,6 +56,8 @@
   const toastEl = document.getElementById("toast");
 
   let audioCtx = null;
+  let customAudioEl = null;
+  let customAudioName = "";
   let ringInterval = null;
   let ringingAlarm = null;
   let lastTriggeredKey = "";
@@ -49,11 +69,11 @@
   function loadPrefs() {
     try {
       const raw = localStorage.getItem(PREFS_KEY);
-      if (raw) return { theme: "midnight", is24h: false, ...JSON.parse(raw) };
+      if (raw) return { theme: "midnight", is24h: false, volume: 80, ...JSON.parse(raw) };
     } catch {
       // Ignore storage error
     }
-    return { theme: "midnight", is24h: false };
+    return { theme: "midnight", is24h: false, volume: 80 };
   }
 
   function savePrefs() {
@@ -95,6 +115,11 @@
     document.body.dataset.theme = t.id;
     themeNameEl.textContent = t.label;
     formatBtn.textContent = prefs.is24h ? "24H" : "12H";
+    if (volumeSlider) volumeSlider.value = String(prefs.volume);
+    if (volumeValueEl) volumeValueEl.textContent = `${prefs.volume}%`;
+    themePills.forEach((pill) => {
+      pill.classList.toggle("is-active", pill.dataset.theme === t.id);
+    });
   }
 
   function pad(n) {
@@ -122,6 +147,15 @@
   }
 
   function playToneOnce(tone) {
+    const volScale = Math.max(0.1, (prefs.volume || 80) / 100);
+
+    if (tone === "custom" && customAudioEl) {
+      customAudioEl.currentTime = 0;
+      customAudioEl.volume = Math.min(1, volScale);
+      customAudioEl.play().catch(() => {});
+      return;
+    }
+
     const ctx = ensureAudio();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -131,7 +165,7 @@
       osc.type = type;
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.001, vol * volScale), start + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -140,18 +174,45 @@
     };
 
     if (tone === "beep") {
-      beep(880, now, 0.16, "square", 0.08);
-      beep(880, now + 0.24, 0.16, "square", 0.08);
+      beep(880, now, 0.16, "square", 0.09);
+      beep(880, now + 0.24, 0.16, "square", 0.09);
+    } else if (tone === "siren") {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(1180, now + 0.45);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.9);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.11 * volScale, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.92);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.95);
+    } else if (tone === "radar") {
+      [0, 0.14, 0.28, 0.42].forEach((offset) => beep(1174, now + offset, 0.08, "sine", 0.16));
     } else if (tone === "pulse") {
-      beep(520, now, 0.12, "triangle", 0.14);
-      beep(780, now + 0.14, 0.12, "triangle", 0.14);
-      beep(1040, now + 0.28, 0.2, "triangle", 0.14);
+      beep(520, now, 0.12, "triangle", 0.15);
+      beep(780, now + 0.14, 0.12, "triangle", 0.15);
+      beep(1040, now + 0.28, 0.2, "triangle", 0.15);
     } else if (tone === "bell") {
-      beep(660, now, 0.75, "sine", 0.16);
-      beep(990, now + 0.04, 0.55, "sine", 0.06);
+      beep(660, now, 0.85, "sine", 0.17);
+      beep(990, now + 0.04, 0.65, "sine", 0.07);
+    } else if (tone === "marimba") {
+      [523, 659, 587, 784, 659, 1046].forEach((f, i) => beep(f, now + i * 0.11, 0.18, "sine", 0.16));
+    } else if (tone === "lofi") {
+      [261.6, 329.6, 392.0, 493.9].forEach((f) => beep(f, now, 0.95, "triangle", 0.065));
+      [293.7, 349.2, 440.0, 523.3].forEach((f) => beep(f, now + 0.55, 0.7, "triangle", 0.05));
+    } else if (tone === "retro") {
+      [523, 659, 784, 659, 1046].forEach((f, i) => beep(f, now + i * 0.09, 0.09, "square", 0.07));
+    } else if (tone === "temple") {
+      beep(196, now, 1.3, "sine", 0.2);
+      beep(392, now, 1.0, "sine", 0.08);
+      beep(588, now + 0.02, 0.7, "triangle", 0.04);
     } else {
       // Morning Chime
-      [523, 659, 784, 1046].forEach((f, i) => beep(f, now + i * 0.14, 0.35, "triangle", 0.11));
+      [523, 659, 784, 1046].forEach((f, i) => beep(f, now + i * 0.14, 0.35, "triangle", 0.12));
     }
   }
 
@@ -171,6 +232,10 @@
     window.clearInterval(ringInterval);
     ringInterval = null;
     ringingAlarm = null;
+    if (customAudioEl) {
+      customAudioEl.pause();
+      customAudioEl.currentTime = 0;
+    }
     ringModal.hidden = true;
     clockIconEl.classList.remove("is-ringing");
   }
@@ -305,7 +370,39 @@
   previewBtn.addEventListener("click", () => {
     ensureAudio();
     playToneOnce(toneSelect.value);
-    showToast(`Playing: ${TONE_LABELS[toneSelect.value]}`);
+    const label = toneSelect.value === "custom" && customAudioName ? customAudioName : TONE_LABELS[toneSelect.value];
+    showToast(`Playing: ${label}`);
+  });
+
+  volumeSlider?.addEventListener("input", () => {
+    prefs.volume = Number(volumeSlider.value);
+    volumeValueEl.textContent = `${prefs.volume}%`;
+    savePrefs();
+  });
+
+  customAudioInput?.addEventListener("change", () => {
+    const file = customAudioInput.files?.[0];
+    if (!file) return;
+    if (customAudioEl) {
+      customAudioEl.pause();
+      URL.revokeObjectURL(customAudioEl.src);
+    }
+    const url = URL.createObjectURL(file);
+    customAudioEl = new Audio(url);
+    customAudioName = file.name;
+    customToneOption.hidden = false;
+    customToneOption.textContent = `Custom: ${file.name.slice(0, 22)}`;
+    toneSelect.value = "custom";
+    showToast(`Loaded ringtone: ${file.name}`);
+  });
+
+  themePills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      prefs.theme = pill.dataset.theme;
+      applyPrefs();
+      savePrefs();
+      showToast(`Theme: ${pill.textContent}`);
+    });
   });
 
   document.querySelectorAll(".preset-chip").forEach((chip) => {
